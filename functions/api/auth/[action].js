@@ -24,9 +24,14 @@ export async function onRequest({ request, env, params }) {
   const email = String(b.email || "").trim().toLowerCase().slice(0, 254), password = String(b.password || "").slice(0, 200);
   if (!emailRe.test(email) || !password) return json({ error: "Enter your email and password." }, 400);
 
-  const ip = request.headers.get("CF-Connecting-IP") || "x", now = Date.now(), f = fails.get(ip) || { n: 0, t: now };
-  if (now - f.t > 600000) { f.n = 0; f.t = now; }
-  if (f.n >= 8) return json({ error: "Too many attempts. Try again in a few minutes." }, 429);
+  const rawIp = request.headers.get("CF-Connecting-IP") || request.headers.get("X-Forwarded-For")?.split(",")[0]?.trim() || "";
+  const rateKeys = rawIp ? [`ip:${rawIp}`, `acct:${email}`] : [`acct:${email}`];
+  const now = Date.now();
+  for (const key of rateKeys) {
+    const f = fails.get(key) || { n: 0, t: now };
+    if (now - f.t > FAILURE_TTL_MS) { f.n = 0; f.t = now; fails.set(key, f); }
+    if (f.n >= 8) return json({ error: "Too many attempts. Try again in a few minutes." }, 429);
+  }
 
   let user = null;
   /* Primary admin comes from Cloudflare secrets, never from source code. */
@@ -37,12 +42,16 @@ export async function onRequest({ request, env, params }) {
     try {
       const sql = neon(env.DATABASE_URL); await ensureSchema(sql);
       const r = (await sql`SELECT id, email, name, role, password_hash, is_active, auth_version FROM users WHERE email = ${email}`)[0];
-      const ok = r ? await verifyPassword(password, r.password_hash) : (await hashPassword(password), false);
+      let ok = false; try { ok = r ? await verifyPassword(password, r.password_hash) : (await hashPassword(password), false); } catch { ok = false; }
       if (r && ok && r.is_active) { user = { uid: Number(r.id), email: r.email, name: r.name, role: r.role, auth_version: Number(r.auth_version) }; await sql`UPDATE users SET last_login_at = NOW() WHERE id = ${r.id}`; }
     } catch (e) { console.error("login failed", e instanceof Error ? e.message : "unknown"); return json({ error: "Sign-in is temporarily unavailable." }, 500); }
   }
   if (!user) {
-    f.n++; fails.set(ip, f);
+    for (const key of rateKeys) {
+      const f = fails.get(key) || { n: 0, t: now };
+      if (now - f.t > FAILURE_TTL_MS) { f.n = 0; f.t = now; }
+      f.n++; fails.set(key, f);
+    }
     if (fails.size > MAX_FAILURE_KEYS) {
       for (const [key, value] of fails) if (now - value.t > FAILURE_TTL_MS) fails.delete(key);
       while (fails.size > MAX_FAILURE_KEYS) fails.delete(fails.keys().next().value);
@@ -50,6 +59,6 @@ export async function onRequest({ request, env, params }) {
     await new Promise(r => setTimeout(r, 500));
     return json({ error: "Email or password is incorrect." }, 401);
   }
-  fails.delete(ip);
+  for (const key of rateKeys) fails.delete(key);
   return json({ user: { email: user.email, name: user.name, role: user.role } }, 200, { "Set-Cookie": cookieHeader(await makeSession(env, user)) });
 }

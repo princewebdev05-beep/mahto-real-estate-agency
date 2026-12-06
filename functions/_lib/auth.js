@@ -37,8 +37,10 @@ export async function verifyPassword(password, stored) {
 }
 
 export async function makeSession(env, user) {
+  const uid = Number(user.uid);
+  if (!Number.isSafeInteger(uid) || uid < 0) throw new RangeError("Invalid session user id.");
   const auth_version = Number.isSafeInteger(user.auth_version) ? user.auth_version : 0;
-  const payload = b64u(enc.encode(JSON.stringify({ uid: user.uid, email: user.email, name: user.name, role: user.role, auth_version, exp: Math.floor(Date.now() / 1000) + MAX_AGE })));
+  const payload = b64u(enc.encode(JSON.stringify({ uid, email: user.email, name: user.name, role: user.role, auth_version, exp: Math.floor(Date.now() / 1000) + MAX_AGE })));
   const sig = b64u(await crypto.subtle.sign("HMAC", await hmacKey(env.SESSION_SECRET), enc.encode(payload)));
   return `${payload}.${sig}`;
 }
@@ -103,6 +105,7 @@ export async function ensureSchema(sql) {
     data_b64 TEXT NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`;
+  await sql`ALTER TABLE listing_images ADD COLUMN IF NOT EXISTS alt VARCHAR(250)`;
   await sql`CREATE INDEX IF NOT EXISTS listing_images_property_idx ON listing_images (property_id)`;
   ready = true;
 }

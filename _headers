@@ -3,6 +3,7 @@
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self' https: data: blob:; script-src 'self' https://typace.ace-base.cc 'unsafe-inline'; style-src 'self' https://typace.ace-base.cc 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' https://typace.ace-base.cc data:; connect-src 'self' https://api.resend.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://wa.me
 
 /llms.txt
   Content-Type: text/plain; charset=utf-8

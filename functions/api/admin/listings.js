@@ -17,9 +17,15 @@ export async function onRequest({ request, env }) {
   try {
     await ensureSchema(sql);
     if (request.method === "GET") {
-      const rows = admin ? await sql.query(`SELECT ${COLS} FROM properties WHERE archived_at IS NULL ORDER BY created_at DESC LIMIT 500`)
-                         : await sql.query(`SELECT ${COLS} FROM properties WHERE owner_user_id = $1 AND archived_at IS NULL ORDER BY created_at DESC LIMIT 200`, [s.uid]);
-      return json({ listings: rows, role: s.role });
+      const q = new URL(request.url).searchParams;
+      const limit = Math.min(500, Math.max(1, Math.trunc(Number(q.get("limit")) || (admin ? 500 : 200))));
+      const offset = Math.max(0, Math.trunc(Number(q.get("offset")) || 0));
+      const rows = admin
+        ? await sql.query(`SELECT ${COLS}, COUNT(*) OVER()::int AS _total FROM properties WHERE archived_at IS NULL ORDER BY created_at DESC LIMIT $1 OFFSET $2`, [limit, offset])
+        : await sql.query(`SELECT ${COLS}, COUNT(*) OVER()::int AS _total FROM properties WHERE owner_user_id = $1 AND archived_at IS NULL ORDER BY created_at DESC LIMIT $2 OFFSET $3`, [s.uid, limit, offset]);
+      const total = rows.length ? rows[0]._total : 0;
+      const listings = rows.map(({ _total, ...rest }) => rest);
+      return json({ listings, role: s.role, total, limit, offset });
     }
     let b; try { b = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
 
@@ -50,6 +56,7 @@ export async function onRequest({ request, env }) {
       return json({ ok: true });
     }
     if (request.method === "PATCH") {
+      if ("title" in b && (!fields.title || fields.title.length < 3)) return json({ error: "Title must be at least 3 characters." }, 400);
       const sets = [], vals = [];
       for (const [k, v] of Object.entries(fields)) { vals.push(v); sets.push(`${k} = $${vals.length}`); }
       if (admin) {
