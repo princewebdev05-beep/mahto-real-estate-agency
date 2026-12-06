@@ -6,10 +6,13 @@
   "scripts": {
     "test": "node --test",
     "dev": "wrangler pages dev .",
-    "deploy": "wrangler pages deploy . --project-name=mahto-real-estate-agency"
+    "deploy": "wrangler pages deploy . --project-name=mahto-real-estate-agency",
+    "build:walk3d": "esbuild src/walk3d.src.js --bundle --minify --format=iife --outfile=walk3d.js"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.0.0",
+    "esbuild": "^0.25.0",
+    "three": "^0.174.0"
   },
   "type": "module",
   "dependencies": {

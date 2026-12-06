@@ -1,4 +1,4 @@
--- Run this script in the dedicated Neon database before enabling the Vercel API.
+-- Run this script in the dedicated Neon database before enabling the Cloudflare Pages Functions API.
 CREATE TABLE IF NOT EXISTS enquiries (
   id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   name VARCHAR(100) NOT NULL,
@@ -100,3 +100,14 @@ CREATE TABLE IF NOT EXISTS admin_audit_log (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 CREATE INDEX IF NOT EXISTS admin_audit_log_slug_idx ON admin_audit_log (property_slug, created_at DESC);
+
+-- Uploaded listing photos (also created automatically on first use by ensureSchema).
+CREATE TABLE IF NOT EXISTS listing_images (
+  id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  property_id BIGINT NOT NULL,
+  mime VARCHAR(30) NOT NULL,
+  data_b64 TEXT NOT NULL,
+  alt VARCHAR(250),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS listing_images_property_idx ON listing_images (property_id);

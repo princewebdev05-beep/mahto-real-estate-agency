@@ -61,7 +61,7 @@ A mobile-first real estate website focused on plots and land, while supporting h
 - Admin-controlled listing approval and active/inactive status.
 - Customer and broker pathways with buy/sell intent.
 - Secure enquiry forms with server-side validation, rate limiting, consent disclosure, and spam protection.
-- Clear enquiry status and lead management for authorized staff (backend implementation to be scoped).
+- Clear enquiry status and lead management for authorized staff via `/admin` (see `README-CLOUDFLARE.md`).
 - Genuine image uploads or licensed property photography; no invented listings or representative images presented as actual properties.
 - SEO metadata, canonical URLs, robots directives, sitemap, and structured data only where factual and appropriate.
 - Reporting and moderation for inaccurate, unauthorized, duplicate, or suspicious listings.
@@ -69,7 +69,7 @@ A mobile-first real estate website focused on plots and land, while supporting h
 
 ## Build approach
 
-The website will be developed page by page as directed by the owner. Research informs recommendations, but features will be added deliberately rather than bloating the first release. No framework, database, hosting provider, or authentication provider has been selected yet.
+The website will be developed page by page as directed by the owner. Research informs recommendations, but features will be added deliberately rather than bloating the first release. The site is static HTML/CSS/JS served by Cloudflare Pages with Pages Functions (`functions/`) for the API, Neon Postgres (`schema.sql`) for storage, and HMAC-signed session cookies for `/admin` authentication.
 
 ## Repository
 

@@ -747,7 +747,7 @@ function init() {
     apply(mChim, { map: ld("brick.jpg", 1.4, 3), bumpMap: ld("brick_b.jpg", 1.4, 3, false), bumpScale: 2 });
     apply(ground.material, { map: ld("grass.jpg", 420, 420), color: new THREE.Color(0xffffff), roughness: 1 });
     apply(lawn.material, { map: ld("grass.jpg", 9, 8), color: new THREE.Color(0xffffff), roughness: 1 });
-    new RGBELoader().load("assets/tex/sky.hdr", hdr => { hdr.mapping = THREE.EquirectangularReflectionMapping; scene.environment = pmrem.fromEquirectangular(hdr).texture; scene.environmentIntensity = 0.5; hdr.dispose(); });
+    new RGBELoader().load("assets/tex/sky.hdr", hdr => { hdr.mapping = THREE.EquirectangularReflectionMapping; const prevEnv = scene.environment; scene.environment = pmrem.fromEquirectangular(hdr).texture; scene.environmentIntensity = 0.5; prevEnv?.dispose(); hdr.dispose(); pmrem.dispose(); });
   } catch (_) { /* keep procedural look */ }
 
   /* Real (photographed/authored) glTF furniture replaces the procedural stand-ins once loaded. */
@@ -766,11 +766,11 @@ function init() {
   }
 
   /* ---------- Post-processing (high tier): ambient occlusion + soft bloom ---------- */
-  let composer = null, gtao = null, bloom = null;
+  let composer = null, composerRt = null, gtao = null, bloom = null;
   function makeComposer() {
     try {
       const w = sticky.clientWidth || 800, h = sticky.clientHeight || 500;
-      const rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(renderer, rt); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
+      composerRt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: 4 }); composer = new EffectComposer(renderer, composerRt); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h);
       composer.addPass(new RenderPass(scene, camera));
             bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.1, 0.5, 0.96); composer.addPass(bloom);
       composer.addPass(new OutputPass());
@@ -829,7 +829,7 @@ function init() {
   let slow = 0, frames = 0, ema = 16, healthDone = false;
   function downgrade() {
     if (tier === 0) { fallback("too slow"); return; }
-    tier--; slow = 0; if (composer && tier < 2) { composer = null; }
+    tier--; slow = 0; if (composer && tier < 2) { bloom?.dispose(); composer.dispose(); composerRt?.dispose(); bloom = null; composerRt = null; composer = null; }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, TIER[tier].dpr)); resize(true);
     if (tier === 0) { sun.castShadow = false; renderer.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); }
   }
