@@ -59,7 +59,7 @@
       const enquiry = document.createElement("a"); enquiry.className = "button button-primary listing-view"; enquiry.href = "#contact"; enquiry.textContent = "Enquire about this property";
       enquiry.addEventListener("click", () => {
         if (!enquiryForm) return;
-        const interest = enquiryForm.elements.interest; if (interest) interest.value = property.property_type || "Buying a property";
+        const interest = enquiryForm.elements.interest; if (interest) { const targetType = property.property_type || "Buying a property"; interest.value = [...interest.options].some(o => o.value === targetType) ? targetType : "Buying a property"; }
         const locationField = enquiryForm.elements.location; if (locationField) locationField.value = [property.locality, property.district, property.state].filter(Boolean).join(", ");
         const detailsField = enquiryForm.elements.details; if (detailsField) detailsField.value = `Enquiry about listing: ${property.title || property.property_type || "Property"} (reference ${property.slug || property.id || "available on request"}).`;
       });
@@ -71,7 +71,7 @@
     if (!listingsRoot) return;
     try {
       const params = new URLSearchParams();
-      if (searchForm) new FormData(searchForm).forEach((v, k) => { if (String(v).trim()) params.set(k, String(v).trim()); });
+      if (searchForm) new FormData(searchForm).forEach((v, k) => { const val = String(v).trim(); if (val) params.set(k === "location" ? "search" : k, val); });
       const response = await fetch(`/api/properties?${params.toString()}`, { headers: { Accept: "application/json" } });
       const data = await response.json().catch(() => ({}));
       if (response.status === 503) { showEmpty("The listings service is not connected yet. Please contact the agency directly while the database is being configured."); return; }

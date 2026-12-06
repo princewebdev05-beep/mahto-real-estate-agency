@@ -15,6 +15,7 @@
   const started = document.querySelector("#form-started-at");
   if (!form || !status || !started) return;
   started.value = String(Date.now());
+  form.addEventListener("focusin", () => { started.value = String(Date.now()); }, { once: true });
   form.addEventListener("submit", async event => {
     event.preventDefault();
     status.textContent = "";
@@ -34,7 +35,7 @@
       if (!response.ok || !result.ok) throw new Error(result.error || "We could not submit the enquiry. Please contact the agency directly.");
       status.textContent = result.notificationSent ? "Enquiry submitted. The agency has been notified." : "Enquiry submitted. Email notifications may not be configured; you can also contact the agency directly at princewebdev05@gmail.com or by WhatsApp.";
       form.reset(); started.value = String(Date.now());
-    } catch (error) { status.textContent = error.message || "The enquiry service is unavailable. Please call or WhatsApp 9031877384."; }
+    } catch (error) { started.value = String(Date.now()); status.textContent = error.message || "The enquiry service is unavailable. Please call or WhatsApp 9031877384."; }
     finally { button.disabled = false; button.removeAttribute("aria-busy"); }
   });
 })();

@@ -111,10 +111,16 @@
     try {
       if (!body.city && body.general_location) body.city = body.general_location.split(",").pop().trim().slice(0, 120);
       const d = id ? await post("/api/admin/listings", { ...body, id: Number(id) }, "PATCH") : await post("/api/admin/listings", body);
-      const lid = d.listing.id; let failed = 0;
-      for (const p of photos) { try { await post("/api/admin/images", { property_id: lid, data_url: p }); } catch (er) { failed++; if (er.status === 401) throw er; } }
-      photos = []; thumbs();
-      msg.classList.add("okmsg"); msg.textContent = (d.message || "Saved.") + (failed ? " " + failed + " photo(s) could not be uploaded." : ""); form.hidden = true; loadListings();
+      const lid = d.listing.id; const remaining = [];
+      for (const p of photos) { try { await post("/api/admin/images", { property_id: lid, data_url: p }); } catch (er) { if (er.status === 401) throw er; remaining.push(p); } }
+      photos = remaining; thumbs();
+      if (remaining.length) {
+        if (form.elements.id) form.elements.id.value = String(lid);
+        msg.textContent = (d.message || "Listing saved,") + " but " + remaining.length + " photo(s) failed to upload. Press Save again to retry.";
+        loadListings();
+      } else {
+        msg.classList.add("okmsg"); msg.textContent = d.message || "Saved."; form.hidden = true; loadListings();
+      }
     } catch (err) { if (!expired(err)) msg.textContent = err.message; } finally { b.disabled = false; }
   });
   $("#new-listing").addEventListener("click", () => openForm(null));
@@ -179,7 +185,7 @@
     const b = $("#csv"); b.disabled = true;
     try {
       let all = [], off = 0, n = 1;
-      while (off < n && off < 5000) { const d = await call(ENQ + "?" + new URLSearchParams({ status: "all", limit: "200", offset: String(off) })); all = all.concat(d.enquiries); n = d.total; off += 200; if (!d.enquiries.length) break; }
+      while (off < n) { const d = await call(ENQ + "?" + new URLSearchParams({ status: "all", limit: "200", offset: String(off) })); all = all.concat(d.enquiries); n = d.total; off += 200; if (!d.enquiries.length) break; }
       const cols = ["id", "created_at", "name", "phone", "email", "interest", "property_type", "location", "budget", "details", "source", "handled_at"];
       const esc = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
       const csv = [cols.join(",")].concat(all.map(r => cols.map(c => esc(r[c])).join(","))).join("\r\n");

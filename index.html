@@ -192,7 +192,7 @@
         <form class="property-search" id="property-search" data-reveal>
           <label class="field">
             <span>Location</span>
-            <input name="location" type="text" placeholder="District or locality" autocomplete="address-level2">
+            <input name="search" type="text" placeholder="District or locality" autocomplete="address-level2">
           </label>
           <label class="field">
             <span>Property type</span>
@@ -400,7 +400,7 @@
         <div class="contact-copy" data-reveal="left">
           <p class="eyebrow">Let’s talk property</p>
           <h2 id="contact-title" data-chars>Start with a <em>conversation.</em></h2>
-          <p>Send the basics of your enquiry. You’ll be able to review the message before choosing to send it through WhatsApp.</p>
+          <p>Send the basics of your enquiry directly to the agency team, or reach out anytime by phone, WhatsApp, or email.</p>
           <div class="contact-methods">
             <a class="contact-method" href="tel:+919031877384">
               <span class="method-icon" aria-hidden="true">↗</span>
@@ -428,13 +428,13 @@
                 <option value="">Choose an enquiry type</option>
                 <option>Buying a property</option>
                 <option>Selling a property</option>
-                <option>Plot / land</option>
+                <option value="Plot / Land">Plot / land</option>
                 <option>House</option>
-                <option>Flat / apartment</option>
+                <option value="Flat / Apartment">Flat / apartment</option>
                 <option>Commercial property</option>
                 <option>Broker collaboration</option>
                 <option>Submitting a property listing</option>
-                <option>Other enquiry</option>
+                <option value="Other">Other enquiry</option>
               </select>
             </label>
             <div class="form-row">
@@ -443,7 +443,7 @@
             </div>
             <label class="field"><span>Anything else? (optional)</span><textarea name="details" rows="3" maxlength="1000" placeholder="A few details about what you need"></textarea></label>
             <label class="consent-row"><input type="checkbox" name="consent" required><span>I agree to share these details with Mahto Real Estate Agency to respond to my enquiry. *</span></label>
-            <button class="button button-primary form-submit" type="submit">Prepare WhatsApp message <span aria-hidden="true">↗</span></button>
+            <button class="button button-primary form-submit" type="submit">Send enquiry <span aria-hidden="true">↗</span></button>
             <div id="form-status" class="form-status" role="status" aria-live="polite"></div>
             <p class="form-privacy">We use these details to respond to and manage your enquiry. Submissions are sent to the agency’s enquiry service and, when the database is operational, stored in agency enquiry records. Do not include identity documents, bank details or other sensitive information. Read the <a href="policies.html#privacy-policy">Privacy Policy</a> or <a href="mailto:princewebdev05@gmail.com?subject=Privacy%20request%20-%20Mahto%20Real%20Estate%20Agency">email a privacy request</a>.</p>
           </form>

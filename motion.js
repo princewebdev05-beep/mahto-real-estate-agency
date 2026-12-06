@@ -34,7 +34,7 @@
   /* In-page anchors go through Lenis so they land below the sticky header. */
   document.addEventListener("click", event => {
     const link = event.target.closest('a[href^="#"]');
-    if (!link) return;
+    if (!link || link.classList.contains("skip-link")) return;
     const id = link.getAttribute("href").slice(1);
     if (!id) return;
     if (id === "top") { event.preventDefault(); lenis.scrollTo(0); return; }
@@ -42,6 +42,8 @@
     if (!target) return;
     event.preventDefault();
     lenis.scrollTo(target, { offset: -84 });
+    if (!target.hasAttribute("tabindex")) target.setAttribute("tabindex", "-1");
+    target.focus({ preventScroll: true });
     history.replaceState(null, "", `#${id}`);
   });
 
